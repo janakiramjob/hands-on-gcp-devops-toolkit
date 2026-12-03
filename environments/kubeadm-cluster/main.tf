@@ -120,7 +120,7 @@ module "kubeadm_bootstrap" {
   project_id          = var.project_id
   zone                = var.zone
   control_plane       = "controlplane"
-  workers             = ["worker1", "worker2", "worker3", "worker4"]
+  workers             = ["worker1", "worker2"]
   node_ips            = { for k, v in local.nodes : k => v.internal_ip }
   node_zones          = { for k, v in local.nodes : k => try(v.zone, var.zone) }
   instance_ids        = module.compute.instance_ids
@@ -134,33 +134,34 @@ module "kubeadm_bootstrap" {
 }
 
 # ---------------------------------------------------------------- Kafka/KEDA lab
-resource "google_artifact_registry_repository" "apps" {
-  repository_id = var.registry_repository
-  location      = var.region
-  format        = "DOCKER"
-  description   = "Images for the Kafka + KEDA demo"
-
-  depends_on = [google_project_service.apis]
-}
-
-# Nodes pull via the in-cluster token refresher (node SA, no keys)
-resource "google_artifact_registry_repository_iam_member" "node_reader" {
-  project    = var.project_id
-  location   = google_artifact_registry_repository.apps.location
-  repository = google_artifact_registry_repository.apps.repository_id
-  role       = "roles/artifactregistry.reader"
-  member     = "serviceAccount:${module.node_sa.email}"
-}
-
-module "kafka_lab" {
-  source = "../../modules/kafka_lab"
-
-  project_id          = var.project_id
-  zone                = var.zone
-  region              = var.region
-  bootstrap_id        = module.kubeadm_bootstrap.bootstrap_id
-  registry_repository = google_artifact_registry_repository.apps.repository_id
-  build_app_image     = var.build_app_image
-
-  depends_on = [google_artifact_registry_repository_iam_member.node_reader]
-}
+# Out of scope for now: this env only launches VMs and installs kubeadm.
+# resource "google_artifact_registry_repository" "apps" {
+#   repository_id = var.registry_repository
+#   location      = var.region
+#   format        = "DOCKER"
+#   description   = "Images for the Kafka + KEDA demo"
+#
+#   depends_on = [google_project_service.apis]
+# }
+#
+# # Nodes pull via the in-cluster token refresher (node SA, no keys)
+# resource "google_artifact_registry_repository_iam_member" "node_reader" {
+#   project    = var.project_id
+#   location   = google_artifact_registry_repository.apps.location
+#   repository = google_artifact_registry_repository.apps.repository_id
+#   role       = "roles/artifactregistry.reader"
+#   member     = "serviceAccount:${module.node_sa.email}"
+# }
+#
+# module "kafka_lab" {
+#   source = "../../modules/kafka_lab"
+#
+#   project_id          = var.project_id
+#   zone                = var.zone
+#   region              = var.region
+#   bootstrap_id        = module.kubeadm_bootstrap.bootstrap_id
+#   registry_repository = google_artifact_registry_repository.apps.repository_id
+#   build_app_image     = var.build_app_image
+#
+#   depends_on = [google_artifact_registry_repository_iam_member.node_reader]
+# }
