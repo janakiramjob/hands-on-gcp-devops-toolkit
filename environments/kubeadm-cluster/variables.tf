@@ -103,3 +103,15 @@ variable "build_app_image" {
   type        = bool
   default     = true
 }
+
+variable "istio_http_node_port" {
+  description = "NodePort istio-ingressgateway's port 80 is mapped to (see `kubectl get svc istio-ingressgateway -n istio-system`)."
+  type        = number
+  default     = 31410
+}
+
+variable "istio_https_node_port" {
+  description = "NodePort istio-ingressgateway's port 443 is mapped to."
+  type        = number
+  default     = 32472
+}

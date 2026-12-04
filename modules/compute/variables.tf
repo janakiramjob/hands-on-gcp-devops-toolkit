@@ -49,3 +49,9 @@ variable "labels" {
 variable "service_account_email" {
   type = string
 }
+
+variable "assign_public_ip" {
+  description = "Attach an ephemeral external IP to each node's NIC."
+  type        = bool
+  default     = false
+}

@@ -34,7 +34,11 @@ resource "google_compute_instance" "node" {
   network_interface {
     subnetwork = var.subnet_id
     network_ip = google_compute_address.internal[each.key].address
-    # No access_config block => no public IP. Reach nodes via IAP; egress via NAT.
+
+    dynamic "access_config" {
+      for_each = var.assign_public_ip ? [1] : []
+      content {}
+    }
   }
 
   service_account {

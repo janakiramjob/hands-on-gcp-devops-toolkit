@@ -37,12 +37,15 @@ module "subnet" {
   ip_cidr_range = var.subnet_cidr
 }
 
-module "nat" {
-  source     = "../../modules/nat"
-  name       = var.cluster_name
-  region     = var.region
-  network_id = module.vpc.id
-}
+# Nodes now carry their own public IP (assign_public_ip on module "compute"),
+# so they no longer need Cloud NAT for egress. Kept here, commented, in case
+# we go back to private-only nodes later.
+# module "nat" {
+#   source     = "../../modules/nat"
+#   name       = var.cluster_name
+#   region     = var.region
+#   network_id = module.vpc.id
+# }
 
 module "firewall" {
   source       = "../../modules/firewall"
@@ -65,6 +68,22 @@ module "firewall" {
         { protocol = "udp" },
         { protocol = "icmp" },
         { protocol = "ipip" },
+      ]
+    }
+    allow-istio-ingress = {
+      description   = "istio-ingressgateway NodePorts, reachable directly on each node's public IP (no LB in front)"
+      source_ranges = ["0.0.0.0/0"]
+      target_tags   = [local.network_tag]
+      allow = [
+        { protocol = "tcp", ports = [tostring(var.istio_http_node_port), tostring(var.istio_https_node_port)] },
+      ]
+    }
+    allow-iap-dashboards = {
+      description   = "IAP TCP forwarding to Istio dashboards/ports run ad hoc on the control plane (Kiali, Grafana, etc.)"
+      source_ranges = ["35.235.240.0/20"]
+      target_tags   = [local.network_tag]
+      allow = [
+        { protocol = "tcp", ports = ["20000-20010"] },
       ]
     }
   }
@@ -106,12 +125,13 @@ module "compute" {
   nodes                 = local.nodes
   machine_type          = var.machine_type
   image                 = var.image
+  assign_public_ip      = true
   disk_size_gb          = var.disk_size_gb
   network_tags          = [local.network_tag]
   labels                = { cluster = var.cluster_name }
   service_account_email = module.node_sa.email
 
-  depends_on = [module.nat, module.firewall]
+  depends_on = [module.firewall]
 }
 
 module "kubeadm_bootstrap" {
@@ -130,7 +150,7 @@ module "kubeadm_bootstrap" {
   service_cidr        = var.service_cidr
   calico_version      = var.calico_version
 
-  depends_on = [module.nat, module.firewall]
+  depends_on = [module.firewall]
 }
 
 # ---------------------------------------------------------------- Kafka/KEDA lab

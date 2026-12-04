@@ -2,6 +2,15 @@ output "nodes" {
   value = module.compute.instances
 }
 
+output "istio_ingress_http_urls" {
+  description = "Hit istio-ingressgateway directly on any node's public IP (kube-proxy routes to a healthy pod regardless of which node you pick)."
+  value       = { for k, n in module.compute.instances : k => "http://${n.external_ip}:${var.istio_http_node_port}" }
+}
+
+output "istio_ingress_https_urls" {
+  value = { for k, n in module.compute.instances : k => "https://${n.external_ip}:${var.istio_https_node_port}" }
+}
+
 output "ssh_controlplane" {
   value = "gcloud compute ssh controlplane --zone ${var.zone} --project ${var.project_id} --tunnel-through-iap"
 }

@@ -5,6 +5,8 @@ output "instances" {
       id          = i.id
       zone        = i.zone
       internal_ip = i.network_interface[0].network_ip
+      external_ip = try(i.network_interface[0].access_config[0].nat_ip, null)
+      self_link   = i.self_link
     }
   }
 }
